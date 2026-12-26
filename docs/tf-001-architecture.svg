@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="984" viewBox="0 0 1240 984" role="img" aria-labelledby="title desc">
+<title id="title">TF-001 · Security validation and local deployment</title>
+<desc id="desc">A developer pushes a branch to GitHub. Actions tests synthetic plans. An operator separately pulls reviewed code to a Linux host and checks the plan with OPA before using Terraform with rootless Docker. Python inspects Docker, queries OPA and stores reports for historical comparison.</desc>
+<rect width="1240" height="984" rx="16" fill="#f8fafc"/>
+<text x="38" y="43" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#265280" font-weight="bold" letter-spacing="1.6">TF-001   /   SECURITY PLAYGROUND</text>
+<text x="38" y="88" font-family="Arial, Helvetica, sans-serif" font-size="33" fill="#102d49" font-weight="bold">From pull request to runtime evidence</text>
+
+<rect x="32" y="120" width="342" height="220" rx="16" fill="#e9eff5"/>
+<text x="52" y="155" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#265280" font-weight="bold" letter-spacing="1.6">01   DEVELOPER WORKSTATION</text>
+<rect x="398" y="120" width="810" height="220" rx="16" fill="#e5eefc"/>
+<text x="420" y="155" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#265280" font-weight="bold" letter-spacing="1.6">02   GITHUB</text>
+<rect x="52" y="176" width="300" height="142" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="72" y="211" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Local Git checkout</text>
+<text x="72" y="246" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Operator and AI assistant</text>
+<text x="72" y="275" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Authenticated Git push</text>
+<rect x="470" y="176" width="300" height="142" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="490" y="211" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Source repository</text>
+<text x="490" y="246" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Pull request into main</text>
+<text x="490" y="275" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#8b420b" font-weight="bold">Review and validation</text>
+<rect x="888" y="176" width="300" height="142" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="908" y="211" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Actions runner</text>
+<text x="908" y="242" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Terraform validation</text>
+<text x="908" y="269" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">14 Rego · 62 Python tests</text>
+<text x="908" y="296" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Synthetic plan decisions</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M352 251H466"/>
+<text x="411" y="237" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">branch</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M770 251H884"/>
+<text x="829" y="237" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">PR event</text>
+
+<rect x="32" y="421" width="1176" height="532" rx="16" fill="#e1f3ef" stroke="#82b9b0" stroke-width="1.5"/>
+<text x="358" y="454" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#05665f" font-weight="bold" letter-spacing="1.6">03   LINUX LAB HOST   /   ORDINARY USER SESSION</text>
+<path d="M620 318V372H202V475" fill="none" stroke="#a14c0a" stroke-dasharray="8 5" stroke-width="2.5"/>
+<text x="644" y="378" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#8b420b" font-weight="bold">Manual handoff · Operator fetches reviewed code over SSH</text>
+
+<rect x="52" y="480" width="300" height="146" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="72" y="514" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Terraform</text>
+<text x="72" y="546" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Local OPA plan check</text>
+<text x="72" y="573" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Operator approves apply</text>
+<text x="72" y="601" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">State stays outside Git.</text>
+<rect x="470" y="480" width="300" height="146" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="490" y="514" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Rootless Docker</text>
+<text x="490" y="546" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">User-owned Unix socket</text>
+<text x="490" y="573" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">User namespace</text>
+<text x="490" y="601" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">CPU and memory limits</text>
+<rect x="888" y="480" width="300" height="146" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="908" y="514" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">NGINX container</text>
+<text x="908" y="546" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">UID 101 · read-only root</text>
+<text x="908" y="573" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">All capabilities dropped</text>
+<text x="908" y="601" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Loopback only · TCP 8080</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M352 560H466"/>
+<text x="411" y="546" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">provider</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M770 560H884"/>
+<text x="829" y="546" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">runs</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M620 626V702"/>
+<text x="638" y="672" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Selected fields via Docker CLI</text>
+
+<rect x="52" y="706" width="300" height="148" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="72" y="742" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Local OPA CLI</text>
+<text x="72" y="774" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Runtime NGX-05 only</text>
+<text x="72" y="801" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Rego checks privileged</text>
+<text x="72" y="828" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">mode and defaults to deny.</text>
+<rect x="470" y="706" width="300" height="148" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="490" y="742" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Python scanner</text>
+<text x="490" y="774" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Evaluates 12 controls</text>
+<text x="490" y="801" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Checks the OPA decision</text>
+<text x="490" y="828" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Verifies report integrity</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M470 761H356"/>
+<text x="411" y="747" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">input</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M352 818H466"/>
+<text x="411" y="804" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">decision</text>
+<rect x="888" y="706" width="300" height="111" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="908" y="740" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Private evidence</text>
+<text x="908" y="770" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">JSON + SHA-256 record</text>
+<text x="908" y="796" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Directory 700 · files 600</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M770 777H884"/>
+<text x="829" y="763" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#315975" font-weight="bold" text-anchor="middle">writes</text>
+<path fill="none" stroke="#315975" stroke-width="2.5" d="M1038 817V858"/>
+<rect x="888" y="862" width="300" height="72" rx="10" fill="white" stroke="#a9bed1" stroke-width="1.5"/>
+<text x="908" y="891" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#112f4a" font-weight="bold">Drift comparison</text>
+<text x="908" y="919" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">Two reports · match by ID</text>
+<text x="53" y="897" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#05665f" font-weight="bold" letter-spacing="1.6">TRUST LIMIT</text>
+<text x="53" y="925" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#304964">The same account can replace both a report and its checksum.</text>
+<path transform="translate(466 251) rotate(0)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(884 251) rotate(0)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(202 475) rotate(90)" fill="#a14c0a" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(466 560) rotate(0)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(884 560) rotate(0)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(620 702) rotate(90)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(356 761) rotate(180)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(466 818) rotate(0)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(884 777) rotate(0)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+<path transform="translate(1038 858) rotate(90)" fill="#315975" d="M0 0L-12 -6V6Z"/>
+</svg>

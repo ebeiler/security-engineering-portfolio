@@ -1,0 +1,168 @@
+name: Security Validation
+
+"on":
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  security-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Python version
+        run: python3 --version
+
+      - name: Verify and install Terraform in runner temporary storage
+        shell: bash
+        env:
+          TF_VERSION: "1.17.3"
+          TF_ZIP_SHA256: "c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510"
+        run: |
+          set -euo pipefail
+          tf_dir=$(mktemp -d "$RUNNER_TEMP/terraform.XXXXXXXX")
+          cd "$tf_dir"
+          archive="terraform_${TF_VERSION}_linux_amd64.zip"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --max-time 120 --output "$archive" \
+            "https://releases.hashicorp.com/terraform/${TF_VERSION}/${archive}"
+          printf '%s  %s\n' "$TF_ZIP_SHA256" "$archive" | sha256sum --check --strict -
+          unzip -q "$archive" terraform
+          chmod 500 terraform
+          printf 'TF001_TERRAFORM=%s/terraform\n' "$tf_dir" >> "$GITHUB_ENV"
+
+      - name: Check TF-001 formatting, locked providers and configuration
+        working-directory: infrastructure/terraform/01-docker-fundamentals
+        shell: bash
+        env:
+          TF_IN_AUTOMATION: "true"
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          set -euo pipefail
+          "$TF001_TERRAFORM" version
+          "$TF001_TERRAFORM" fmt -check -diff
+          git ls-files --error-unmatch -- .terraform.lock.hcl
+          test -s .terraform.lock.hcl
+          "$TF001_TERRAFORM" init -backend=false -input=false -lockfile=readonly
+          "$TF001_TERRAFORM" validate
+
+      - name: Verify and install OPA in runner temporary storage
+        shell: bash
+        env:
+          OPA_VERSION: "1.23.3"
+          OPA_SHA256: "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+        run: |
+          set -euo pipefail
+          opa_dir=$(mktemp -d "$RUNNER_TEMP/opa.XXXXXXXX")
+          cd "$opa_dir"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --max-time 120 --output opa \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static"
+          printf '%s  opa\n' "$OPA_SHA256" | sha256sum --check --strict -
+          chmod 500 opa
+          ./opa version
+          printf 'TF001_OPA_BIN=%s/opa\n' "$PWD" >> "$GITHUB_ENV"
+
+      - name: Check Rego and require six Docker and eight Terraform tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$TF001_OPA_BIN" check --strict policies/docker policies/terraform
+          "$TF001_OPA_BIN" test --fail-on-empty --format=json policies/docker policies/terraform > "$RUNNER_TEMP/rego.json"
+          python3 -B - "$RUNNER_TEMP/rego.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          results = json.loads(Path(sys.argv[1]).read_text())
+          required = {
+              "data.playground.docker_test": {
+                  "test_allow_disabled", "test_deny_enabled", "test_deny_missing",
+                  "test_deny_null", "test_deny_string", "test_deny_zero",
+              },
+              "data.playground.terraform_test": {
+                  "test_supported_actions", "test_image_and_container",
+                  "test_deny_unsafe_or_missing", "test_deny_unknown",
+                  "test_deny_invalid_plan", "test_deny_missing_target",
+                  "test_deny_delete_only", "test_deny_unsafe_second_container",
+              },
+          }
+          for result in results:
+              if any(result.get(key) for key in ("fail", "error", "skip")):
+                  sys.exit("Failed, errored or skipped Rego test")
+          for package, names in required.items():
+              passed = {r["name"] for r in results if r["package"] == package}
+              if names - passed:
+                  sys.exit(f"{package} missing tests: {sorted(names - passed)}")
+              print(f"{package} passed: {len(passed)}")
+          PY
+
+      - name: Verify Terraform gate exit codes with synthetic plans
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          # Unification requires an explicit true decision. A standalone
+          # comparison can return false with exit code zero.
+          command = [
+              os.environ["TF001_OPA_BIN"], "eval", "--fail", "--stdin-input",
+              "--data", "policies/terraform/privileged.rego", "--format", "pretty",
+              "data.playground.terraform.allow = true",
+          ]
+          for privileged, expected in [(False, (0, "true")), (True, (1, "undefined"))]:
+              plan = {
+                  "format_version": "1.2",
+                  "resource_changes": [{
+                      "address": "docker_container.nginx",
+                      "mode": "managed",
+                      "type": "docker_container",
+                      "change": {"actions": ["create"], "after": {"privileged": privileged}},
+                  }],
+              }
+              result = subprocess.run(command, input=json.dumps(plan), text=True,
+                                      stdout=subprocess.PIPE, timeout=15)
+              actual = (result.returncode, result.stdout.strip())
+              if actual != expected:
+                  sys.exit(f"privileged={privileged}: expected {expected}, got {actual}")
+              print(f"PASS privileged={privileged}, exit code {result.returncode}")
+          PY
+
+      - name: Run Python security tests and reject skips
+        run: |
+          python3 -B - <<'PY'
+          import os
+          import sys
+          import unittest
+
+          suite = unittest.defaultTestLoader.discover("automation")
+          import check_nginx
+          if check_nginx.OPA != os.environ["TF001_OPA_BIN"]:
+              sys.exit("Scanner did not select the verified OPA executable")
+          def test_ids(group):
+              for test in group:
+                  if isinstance(test, unittest.TestSuite):
+                      yield from test_ids(test)
+                  else:
+                      yield test.id()
+
+          if "test_check_nginx.TestInstalledOpa.test_real_policy" not in test_ids(suite):
+              sys.exit("Missing OPA integration test")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped or result.testsRun < 62:
+              sys.exit("Security tests failed, skipped or incomplete")
+          PY
